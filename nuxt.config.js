@@ -38,5 +38,18 @@ export default {
   // Build Configuration (https://go.nuxtjs.dev/config-build)
   build: {
     transpile: ['bootstrap-vue']
+  },
+
+  // Target for static generation
+  target: 'static',
+
+  // Base URL for GitHub Pages (repository name으로 변경 필요)
+  router: {
+    base: '/omok/'
+  },
+
+  // Generate configuration
+  generate: {
+    fallback: true
   }
 }
