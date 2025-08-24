@@ -5,11 +5,22 @@
       
       <div class="game-info mb-3">
         <div class="row">
-          <div class="col-md-6">
+          <div class="col-md-4">
             <p class="mb-1">현재 플레이어: <span :class="currentPlayer === 'black' ? 'text-dark' : 'text-white'">{{ currentPlayer === 'black' ? '흑돌' : '백돌' }}</span></p>
           </div>
-          <div class="col-md-6 text-end">
+          <div class="col-md-4 text-center">
+            <button 
+              @click="undoMove" 
+              class="btn btn-warning btn-sm me-2"
+              :disabled="gameHistory.length === 0 || gameOver"
+              title="한수 무르기"
+            >
+              ↶ 한수 무르기
+            </button>
             <button @click="resetGame" class="btn btn-primary btn-sm">게임 재시작</button>
+          </div>
+          <div class="col-md-4 text-end">
+            <p class="mb-1">수순: {{ gameHistory.length }}</p>
           </div>
         </div>
       </div>
@@ -82,7 +93,8 @@ export default {
       currentPlayer: 'black',
       gameOver: false,
       winner: null,
-      boardSize: 15
+      boardSize: 15,
+      gameHistory: [] // 게임 히스토리 추가
     }
   },
   mounted() {
@@ -94,6 +106,7 @@ export default {
       this.currentPlayer = 'black'
       this.gameOver = false
       this.winner = null
+      this.gameHistory = [] // 히스토리 초기화
     },
     
     placeStone(row, col) {
@@ -108,6 +121,9 @@ export default {
         return
       }
       
+      // 현재 상태를 히스토리에 저장
+      this.saveGameState(row, col)
+      
       this.board[row][col] = this.currentPlayer
       console.log('돌 놓음:', row, col, '플레이어:', this.currentPlayer)
       console.log('보드 상태:', this.board)
@@ -121,6 +137,40 @@ export default {
       
       this.currentPlayer = this.currentPlayer === 'black' ? 'white' : 'black'
       console.log('다음 플레이어:', this.currentPlayer)
+    },
+    
+    // 게임 상태를 히스토리에 저장
+    saveGameState(row, col) {
+      const gameState = {
+        row: row,
+        col: col,
+        player: this.currentPlayer,
+        boardSnapshot: JSON.parse(JSON.stringify(this.board)), // 보드 상태 복사
+        previousPlayer: this.currentPlayer === 'black' ? 'white' : 'black'
+      }
+      this.gameHistory.push(gameState)
+    },
+    
+    // 한수 무르기
+    undoMove() {
+      if (this.gameHistory.length === 0 || this.gameOver) {
+        return
+      }
+      
+      // 마지막 수 제거
+      const lastMove = this.gameHistory.pop()
+      
+      // 보드를 이전 상태로 복원
+      this.board[lastMove.row][lastMove.col] = null
+      
+      // 플레이어를 이전 플레이어로 변경
+      this.currentPlayer = lastMove.player
+      
+      // 게임 종료 상태 해제
+      this.gameOver = false
+      this.winner = null
+      
+      console.log('한수 무르기 완료:', lastMove.row, lastMove.col)
     },
     
     checkWin(row, col) {
@@ -287,6 +337,40 @@ export default {
   padding: 15px;
   border-radius: 8px;
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.1);
+  
+  .btn {
+    font-weight: 500;
+    
+    &:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+  }
+  
+  .btn-warning {
+    background: #ffc107;
+    border-color: #ffc107;
+    color: #212529;
+    
+    &:hover:not(:disabled) {
+      background: #e0a800;
+      border-color: #d39e00;
+    }
+  }
+  
+  p {
+    margin: 0;
+    font-weight: 500;
+    
+    &.text-dark {
+      color: #212529 !important;
+    }
+    
+    &.text-white {
+      color: #fff !important;
+      text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.7);
+    }
+  }
 }
 
 .game-over {
